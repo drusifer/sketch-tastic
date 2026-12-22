@@ -225,3 +225,4 @@ __marimo__/
 
 # Downloaded example data (make gharchive); removed by make clean
 data/
+.claude/settings.local.json

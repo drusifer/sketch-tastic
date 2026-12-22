@@ -1,6 +1,6 @@
 <!--
 mise.toml project toolchain template.
-Owned by Tank (DevOps Engineer) — see .agents/skills/tank/SKILL.md and .agents/skills/build-env/SKILL.md.
+Owned by Tank (DevOps Engineer) — see .agents/skills/devops/SKILL.md and .agents/skills/build-env/SKILL.md.
 Instantiate the fenced TOML block below as `mise.toml` at the repository root.
 Replace `{placeholders}`, uncomment only the tools this repository actually uses, and remove this note, the Markdown wrapper, and the check block when creating the real `mise.toml`.
 -->

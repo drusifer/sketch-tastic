@@ -1,0 +1,17 @@
+{
+  "model": {
+    "compressionThreshold": 0.99
+  },
+  "hooks": {
+    "PreCompress": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bobp block-compact"
+          }
+        ]
+      }
+    ]
+  }
+}

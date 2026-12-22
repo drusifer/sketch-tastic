@@ -35,7 +35,7 @@ test-bluesky: ## Run focused Bluesky demo tests
 # Agents run targets as `bobp make <target>` (captures output, posts status). Team tooling such
 # as chat and TL;DR summaries is provided by bobp itself (`bobp chat`, `bobp tldr`), not here.
 PYTHON := .venv/bin/python
-PYTHONS := 3.14 3.15
+PYTHONS := 3.15
 # The command the package installs (docs/SDLC.md section 7).
 CLI := .venv/bin/sketch
 

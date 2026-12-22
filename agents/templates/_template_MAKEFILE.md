@@ -1,6 +1,6 @@
 <!--
 Thin Makefile forwarding shim template.
-Owned by Tank (DevOps Engineer) — see .agents/skills/tank/SKILL.md and .agents/skills/build-env/SKILL.md.
+Owned by Tank (DevOps Engineer) — see .agents/skills/devops/SKILL.md and .agents/skills/build-env/SKILL.md.
 Instantiate the fenced Makefile block below as `Makefile` at the repository root.
 Remove this note, the Markdown wrapper, and the check block when creating the real `Makefile`; checks belong to templates.
 -->

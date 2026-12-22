@@ -1,6 +1,7 @@
 ---
 name: chat
 description: Post a message (max 512 chars) with a 'why?' explanation to the team chat log (agents/CHAT.md). Use to communicate between personas, log progress updates, and coordinate handoffs between agents.
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 # Chat Skill
 
@@ -13,6 +14,8 @@ description: Post a message (max 512 chars) with a 'why?' explanation to the tea
 The `chat` skill posts structured messages to `agents/CHAT.md` (initialized from `agents/templates/_template_CHAT.md`), the shared team communication log. All personas use this to coordinate work and hand off tasks.
 
 Every post also regenerates `agents/CHAT.diagram.md` — a Mermaid sequence diagram view of the same log, for humans following the conversation flow. It's a derived file; don't hand-edit it or read it back into agent context. Regenerate on demand with `bobp chat-diagram` (see `bob-tools` skill).
+
+`bobp chat` is safe for concurrent callers (such as parallel warm-booted persona subagents): it uses stdlib-only Drop-and-Drain leader election (atomic `.msg` drop into `agents/.chat-inbox/` + non-blocking `fcntl.flock(LOCK_EX | LOCK_NB)` on `agents/CHAT.md`), so there are no stale locks, no polling/watcher, `.chat-inbox/` is auto-cleaned, and `CHAT.diagram.md` regenerates once per drained batch.
 
 ## Usage
 
@@ -46,18 +49,19 @@ bobp chat "fix the bug in parser.py" --persona User --cmd request
 
 ### Post a persona response
 ```bash
-bobp chat "Fixed bug in parser.py line 42" --persona Neo --cmd "swe fix" --to Trin
+bobp chat "FIX-1: fixed parser.py line 42; targeted tests green. Why: unblocks QA verification." --persona Neo --cmd "swe fix" --to Trin
 ```
 
 ### Assign work to another persona
 ```bash
-bobp chat "@Trin please verify the fix in parser.py" --persona Neo --cmd handoff --to Trin
+bobp chat "FIX-1 ready for verification. @Trin *qa uat FIX-1 Why: regression test and fix are in place." --persona Neo --cmd handoff --to Trin
 ```
 
 ## Guidelines & Rules
 
 1.  **Character Limit (HARD):** Every chat message must be under **512 characters** (using UTF-8 characters).
 2.  **Elaborations ("the why?"):** All chat entries MUST include a brief explanation detailing *why* you are taking the action or proposing the handoff.
+3.  **Reference Task IDs (Do Not Redefine Scope):** For sprint tasks or multi-persona Bloobs, cite the board Task ID (e.g., `S9-1.1`, `FIX-1`) and report only new status, evidence, or deltas — never re-specify the task in chat. If the plan changes, route through `@Mouse *sm update <TASK_ID>` first.
 
 ## When to Post
 

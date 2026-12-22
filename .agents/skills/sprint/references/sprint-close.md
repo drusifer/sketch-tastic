@@ -1,3 +1,8 @@
+---
+name: sprint-close
+description: Stage 3 sprint close procedure. Use when all phases have passed review and the sprint is closing.
+---
+
 ## Stage 3: Sprint Close
 
 ### Step 6a — Tank: SDLC Conformance Check
@@ -101,6 +106,8 @@ Cypher *pm launch <sprint>
 bobp chat "*pm launch <sprint>. Sprint complete." --persona Cypher --cmd "pm launch" --to all
 ```
 
-**Sprint is complete** when Cypher posts `*pm launch`.
+**Sprint is complete** when Cypher posts `*pm launch`. Mouse then closes the board (`sm` skill, Sprint Close):
+unchecked tasks go to `agents/tasks/backlog/`, the sprint folder to `docs/sprints/<sprint>/`, and the
+index `sprint` becomes `null`.
 
 ---

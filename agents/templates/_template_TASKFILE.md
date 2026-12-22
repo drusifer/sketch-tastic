@@ -1,6 +1,6 @@
 <!--
 Taskfile.yml (go-task v3) build and operations template.
-Owned by Tank (DevOps Engineer) — see .agents/skills/tank/SKILL.md and .agents/skills/build-env/SKILL.md.
+Owned by Tank (DevOps Engineer) — see .agents/skills/devops/SKILL.md and .agents/skills/build-env/SKILL.md.
 Instantiate the fenced YAML block below as `Taskfile.yml` at the repository root (go-task discovers `Taskfile.yml` automatically).
 Replace every `{placeholder}`, omit tasks that have no meaning for the project (and document omissions in `docs/SDLC.md`), and remove this note, the Markdown wrapper, and the check block when creating the real `Taskfile.yml`.
 -->

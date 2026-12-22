@@ -80,7 +80,7 @@ is reported to Tank so one of them gets fixed.
 
 | Class | Examples | Proposed by | Approved by | Must pass | Recorded in |
 |---|---|---|---|---|---|
-| Routine | feature, fix, refactor, docs, adding a dependency via section 4 | {anyone / Cypher story} | {Morpheus review} | section 5 gates | {task board, commit} |
+| Routine | feature, fix, refactor, docs, adding a dependency via section 4 | {anyone / Cypher story} | {Morpheus review} | section 5 gates | {task files, commit} |
 | Mechanism | toolchain, manifest layout, make targets, gates, CI, this document | anyone, via `@Tank *devops sdlc` | Tank{ + user} | from-clean rebuild + section 5 | this file, `{decisions log}` |
 | Release / deploy | version bump, publish, deploy | {who} | {who} | {gates} | {changelog / tag} |
 | Emergency | hotfix outside a sprint | {who} | {who — may be after the fact} | `make test` at minimum | {where}, reviewed at next sprint close |

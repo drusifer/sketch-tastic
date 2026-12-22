@@ -1,6 +1,7 @@
 ---
 name: sprint
-description: Sprint planning and execution container loop. Orchestrates SDLC verification, breaks stories into an ordered sequence of typed Work Loops in task.md, executes them, and manages sprint close.
+description: Sprint planning and execution container loop. Use when planning a sprint (*plan sprint), orchestrating SDLC verification and typed Work Loops on the task board, or executing sprint closeout (*sprint close).
+compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Sprint planning and execution container loop: orchestrates the sprint cadence from SDLC gate through work-loop execution to launch.
@@ -8,8 +9,8 @@ Sprint planning and execution container loop: orchestrates the sprint cadence fr
 TLDR:
     Literature: Ken Schwaber & Jeff Sutherland (*The Scrum Guide*).
     Hierarchy: Third Planning Loop, consuming deliverables from Epic (`*plan epic`) and Story (`*plan story`) loops.
-    Composition: Compiles stories into an ordered pipeline of typed Work Loops (*impl, *fix, *refactor, *spike, *uat, *deploy) in `task.md`.
-    Between work loops: Runs *prep-clear if context > 60% before /clear.
+    Composition: Compiles stories into an ordered pipeline of typed Work Loops (*impl, *fix, *refactor, *spike, *uat, *deploy) on the task board.
+    Between work loops: Proactively warn the user if context > 60% to run /pack → /clear → /unpack (never /compact).
     Sprint Close: Tank SDLC check → Oracle groom & report → Smith acceptance → Team retro → Cypher launch.
 
 # Sprint — Planning & Cadence Container Loop
@@ -20,11 +21,11 @@ TLDR:
 
 ## Requires
 
-`bob-protocol`, `bloop`, `chat`, `make`, `prep-clear`, `epic`, `story`, `impl`, `fix`, `refactor`, `spike`, `uat`, `deploy`
+`bob-protocol`, `bloop`, `chat`, `make`, `pack`, `unpack`, `epic`, `story`, `impl`, `fix`, `refactor`, `spike`, `uat`, `deploy`
 
 ## Overview
 
-In the Bob Protocol SDLC hierarchy, the `sprint` loop serves as the **Execution Container**. It takes ready stories from the `story` planning loop, verifies SDLC governance ([docs/SDLC.md](file:///home/drusifer/Projects/bob_protocol/docs/SDLC.md)), structures `task.md` as an ordered sequence of typed **Work Loops**, manages context budgeting (`prep-clear`), and coordinates sprint close.
+In the Bob Protocol SDLC hierarchy, the `sprint` loop serves as the **Execution Container**. It takes ready stories from the `story` planning loop, verifies SDLC governance ([docs/SDLC.md](../../../docs/SDLC.md)), structures the task board (`task.md` index plus `agents/tasks/`) as an ordered sequence of typed **Work Loops**, manages context budgeting (`pack` / `unpack`), and coordinates sprint close.
 
 ---
 
@@ -32,7 +33,7 @@ In the Bob Protocol SDLC hierarchy, the `sprint` loop serves as the **Execution 
 
 ```
 Stage 0: SDLC Gate         → docs/SDLC.md verified by Tank (Blocker)
-Stage 1: Sprint Planning   → Smith story gate → Morpheus arch → Smith + Switch design gates → Mouse structures task.md as typed Work Loops; Morpheus reviews
+Stage 1: Sprint Planning   → Smith story gate → Morpheus arch → Smith + Switch design gates → Mouse structures the task board as typed Work Loops; Morpheus reviews
 Stage 2: Work-Loop Execution → Sequential execution of Work Loops (*impl, *fix, *refactor, *spike, *uat, *deploy); each coding phase ends with a Switch security review
 Stage 3: Sprint Close      → Tank SDLC check → Oracle groom → Smith UAT → Retro → Cypher launch
 ```
@@ -77,7 +78,7 @@ If the SDLC is silent on source control, do not commit; ask the user.
 
 ### Step 1 — Cypher: Stories + Acceptance Criteria
 ```
-Cypher *pm plan sprint
+Cypher *pm story <sprint>
 ```
 - Write the stories from `agents/templates/_template_USER_STORIES.md` (delete its rubric block)
 - Define user stories with clear acceptance criteria
@@ -162,7 +163,7 @@ bobp chat "Security design gate: Blocked SEC-NNN. Next action in finding. @Morph
 ```
 Mouse *sm plan sprint
 ```
-- Write sprint tasks to root `task.md` using `agents/templates/_template_task.md` (delete rubric block)
+- Create `agents/tasks/<sprint>/` with `sprint.md`, a `phase.md` per phase and one file per task, then point the `task.md` index at it, using the `_template_task*.md`, `_template_sprint.md` and `_template_phase.md` templates (delete rubric blocks); see the `sm` skill
 - Break sprint into phases of **1-3 tasks each** (no larger — context overflow risk)
 - Give every coding phase a Switch security-review task after Trin's UAT and before Morpheus's review (Step 5a)
 - Assign each executable task an L1–L4 complexity level using the task-template definitions. Base it on observable scope, dependencies, and uncertainty; use the lowest fitting level and split separable work with different levels. The level sets execution depth, not priority, duration, or persona rank.
@@ -232,21 +233,27 @@ bobp chat "UAT phase N FAILED. @Neo *swe fix <issues>" --persona Trin --cmd "qa 
 Switch *sec review <phase N>
 ```
 - Review the phase's diff (`git diff` for the phase) against the design gate's threat model and the area checklist in `agents/templates/_template_SECURITY_REVIEW.md`. Confirm the gitleaks setup first, as the Switch skill requires.
-- Run `bobp make security-scan` when the phase touched dependencies, manifests, workflows, or secrets handling; otherwise the secrets scan is enough.
+- Run `bobp make security-scan` and post the `SAST:` line.
 - Switch fixes vulnerable dependencies itself (tests and scan must pass afterward) and proposes patches for application source for Neo to apply.
 - **Depth scales with risk.** A phase with no security-relevant change gets a one-line quick pass that states what was checked. Never skip the post.
-- Post the verdict line `security gate (phase N): No blocking findings` or `Blocked SEC-NNN`. Any open High or Critical finding blocks the phase until it is fixed or the user accepts the risk.
+- Post the verdict line `security gate (phase N): No blocking findings`, `Blocked SEC-NNN`, or `Incomplete (<gap>)`, which does not clear the gate. Any open High or Critical finding blocks the phase until it is fixed or the user accepts the risk.
 
 **Handoff (clear):**
 ```bash
-bobp chat "Security gate phase N: No blocking findings. @Morpheus *lead review phase-N" --persona Switch --cmd "sec handoff" --to Morpheus
+bobp chat "Security gate phase N: No blocking findings. SAST: <ran; gaps>. @Morpheus *lead review phase-N" --persona Switch --cmd "sec handoff" --to Morpheus
 ```
 
 **Handoff (blocked):**
 ```bash
-bobp chat "Security gate phase N: Blocked SEC-NNN. Proposed fix in finding. @Neo *swe fix SEC-NNN" --persona Switch --cmd "sec reject" --to Neo
+bobp chat "Security gate phase N: Blocked SEC-NNN. SAST: <ran; gaps>. Proposed fix in finding. @Neo *swe fix SEC-NNN" --persona Switch --cmd "sec reject" --to Neo
 ```
+
 After the fix, Trin re-runs UAT, then Switch re-reviews (Anti-Loop applies: two failed rounds → Oracle, then user).
+
+**Handoff (incomplete):**
+```bash
+bobp chat "Security gate phase N: Incomplete. SAST: <ran; gaps>. Need: <approval or install>" --persona Switch --cmd "sec blocked" --to User
+```
 
 ### Step 6 — Morpheus: Code Review
 ```
@@ -280,7 +287,7 @@ Read [sprint close](references/sprint-close.md) when all phases have passed revi
 | Step | Persona | Command | Gate |
 |------|---------|---------|------|
 | 0 | (starter) | check `docs/SDLC.md` exists | Missing → `@Tank *devops sdlc`, blocked until written |
-| 1 | Cypher | `*pm plan sprint` | → Smith `*user review` |
+| 1 | Cypher | `*pm story <sprint>` | → Smith `*user review` |
 | 1a | Smith | `*user approve` / `*user reject` | Must approve to proceed |
 | 2 | Morpheus | `*lead arch sprint` | → Smith `*user feedback` |
 | 2a | Smith | `*user approve` / `*user reject` | Must approve to proceed |
@@ -289,7 +296,7 @@ Read [sprint close](references/sprint-close.md) when all phases have passed revi
 | 3a | Morpheus | `*lead review sprint plan` | Approve to start phase Bloop |
 | 4 | Neo | `*swe impl <phase N>` | → Trin UAT |
 | 5 | Trin | `*qa uat <phase N>` | → Switch security review |
-| 5a | Switch | `*sec review <phase N>` | Clear → Morpheus; Blocked → Neo `*swe fix` |
+| 5a | Switch | `*sec review <phase N>` | Clear → Morpheus; Blocked → Neo `*swe fix`; Incomplete → user |
 | 6 | Morpheus | `*lead review <phase N>` | Pass → next phase or Tank |
 | 6a | Tank | `*devops sdlc-check` | Pass → Oracle; regression → fix Bloop |
 | 7 | Oracle | `*ora groom` | → Smith testing |
@@ -312,3 +319,9 @@ Read [sprint close](references/sprint-close.md) when all phases have passed revi
 ---
 
 Read [loop rubric](references/loop-rubric.md) when evaluating the sprint process.
+
+## Gotchas
+
+- **SDLC wins on source control:** Never assume a sprint branch or auto-commit; follow `docs/SDLC.md` §6 (some repos forbid committing or pushing without explicit owner authorization).
+- **Mandatory gates cannot be skipped:** Smith Gates 1 & 2, Switch Design Gate 2b, Switch Phase Gate 5a (even as a one-line quick pass), and Tank's SDLC bookends are non-negotiable.
+- **Per-phase chat diagrams require phase markers:** `bobp chat-report` only splits archived diagrams by phase when Mouse posts `--cmd "phase <N>"` markers at each phase start.

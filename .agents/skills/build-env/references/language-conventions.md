@@ -1,3 +1,8 @@
+---
+name: language-conventions
+description: Per-language manifest, environment, and task conventions. Use when creating or changing a language-specific build environment.
+---
+
 ## Language conventions
 
 ### Python
