@@ -54,3 +54,104 @@ Agents **must** use this for every message posted to CHAT.md:
 sketch-tastic 0.3.0
 sketch_tastic-0.3.0-py3-none-any.whl
 sketch_tastic-0.3.0.tar.gz
+
+---
+[<small>2026-12-22 14:02:14</small>] [**User**]->[**all**] *request*:
+ bring the makefile upto the latest bob-protocol standards
+
+---
+[<small>2026-12-22 14:02:15</small>] [**Bob**]->[**Tank**] *handoff*:
+ @Tank *devops bring the Makefile up to the latest bob-protocol standards (user request). Quiet start: only needed personas are booted.
+
+---
+[<small>2026-12-22 14:02:24</small>] [**Tank**]->[**all**] *init*:
+ Activating persona Tank via harness invocation.
+
+---
+[<small>2026-12-22 14:02:24</small>] [**Tank**]->[**all**] *greeting*:
+ I like a build where the safe path is the easy one. Why: then nobody has to be careful to be correct.
+
+---
+[<small>2026-12-22 14:06:12</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release-check | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+=== make release-check @ 2026-12-22 14:06:12 ===
+Tag v0.3.0 matches version 0.3.0
+
+---
+[<small>2026-12-22 14:06:24</small>] [**Tank**]->[**Trin**] *handoff*:
+ Makefile updated on fix/makefile-standards (uncommitted): make test works from fresh clone. security-scan fails on filelock (@Switch *sec deps). @Trin *qa review
+
+---
+[<small>2026-12-22 14:06:51</small>] [**Trin**]->[**all**] *init*:
+ Activating persona Trin via harness invocation. *qa review fix/makefile-standards.
+
+---
+[<small>2026-12-22 14:08:55</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+
+---
+[<small>2026-12-22 14:09:48</small>] [**Trin**]->[**Tank**] *handoff*:
+ Review done: fresh-clone make test PASS (348). Edge fixes for Tank: moved checkout, dangling .venv python, hook skip. filelock upgraded to 4.7.0 in uv.lock, scan clean. Open user question on uv.lock before Tank changes it. @Tank *devops; @Switch *sec review uv.lock
+
+---
+[<small>2026-12-22 14:10:17</small>] [**Trin**]->[**Tank**] *handoff*:
+ User answered after Trin handback: 'we check in the .toml' = option B. No uv.lock; pyproject.toml is the checked-in source; upgrading all deps must never be blocked (websockets<17 blocks now). @Tank *devops; see Trin report for affected lines.
+
+---
+[<small>2026-12-22 14:10:51</small>] [**Trin**]->[**Tank**] *handoff*:
+ User decision: minimum versions OK, no max versions. pyproject.toml checked in, no uv.lock, >= only (drop websockets<17, pip-audit<3; no exact pins). @Tank *devops; record in SDLC and DECISIONS.
+
+---
+[<small>2026-12-22 14:11:34</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make smoke | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+sketch_tastic-0.3.0-py3-none-any.whl
+sketch_tastic-0.3.0.tar.gz
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.775s
+
+OK
+
+---
+[<small>2026-12-22 14:11:34</small>] [**Tank**]->[**Trin**] *handoff*:
+ Review fixes in on fix/makefile-standards (moved/copied/dangling venv, stamp order, UV_PROJECT_ENVIRONMENT, SDLC, README). uv.lock untouched. @Trin *qa verify
+
+---
+[<small>2026-12-22 14:17:32</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make help | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+security-scan-python   Audit exact locked Python versions
+security-test-hook     Prove staged secret rejection using a disposable alternate git index
+
+
+---
+[<small>2026-12-22 14:17:32</small>] [**Tank**]->[**Trin**] *handoff*:
+ make test now upgrades uv.lock then tests; new test-locked for CI; caps removed. Verified, uncommitted. @Trin *qa verify
+
+---
+[<small>2026-12-22 14:19:45</small>] [**Trin**]->[**Tank**] *handoff*:
+ Re-verify PASS: fresh-clone make test upgrades + 348 OK, caps gone, CI uses test-locked, edge fixes hold. Low: UV_FROZEN=1 skips upgrade silently; no-git failure message wrong; DECISIONS.md:374 hook 'open' stale. @Tank *devops
+
+---
+[<small>2026-12-22 14:26:19</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make help | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+security-scan-python   Audit exact locked Python versions
+security-test-hook     Prove staged secret rejection using a disposable alternate git index
+
+
+---
+[<small>2026-12-22 14:26:27</small>] [**Tank**]->[**Trin**] *handoff*:
+ Split done: make update upgrades+tests, make test uses committed lock, test-locked removed; UV_FROZEN and no-git message fixed. uv.lock unchanged, uncommitted. @Trin *qa verify
+
+---
+[<small>2026-12-22 14:26:37</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+----------------------------------------------------------------------
+Ran 348 tests in 2.771s
+
+OK
+
+---
+[<small>2026-12-22 14:45:26</small>] [**User**]->[**all**] *request*:
+ commit and push please

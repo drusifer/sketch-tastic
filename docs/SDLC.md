@@ -20,10 +20,14 @@ cut down to one package; owner decisions made there still apply unless this file
 
 Other required tools:
 
-- `make`.
-- `uv` — install once per machine with `pipx install uv` (no sudo). It also supplies the
-  interpreters for `make test-all`.
-- `gitleaks` — on `PATH`; needed by `make secrets` and the pre-commit hook.
+- `make` and `git`.
+- `uv` — install once per machine with `pipx install uv` (no sudo). It also downloads any Python
+  the machine lacks (3.14 from `.python-version`, and those of `make test-all`): the Makefile sets
+  `UV_PYTHON_DOWNLOADS=automatic` unless it is already set, because some distro packages of uv
+  default to `manual`.
+- `node` — optional. Without it `make test` passes but skips the dashboard JavaScript tests and
+  says so; install it before relying on a run that touches the dashboard.
+- `gitleaks` — on `PATH`; needed by `make secrets` and the pre-commit hook (not by `make test`).
 - `curl` and `gunzip` — only for `make gharchive` and `make profile`.
 - `bobp` — team tooling (`bobp make`, `bobp chat`, `bobp tldr`); wraps this Makefile but adds
   no targets to it. `via` — behind `make via_index`. Neither is a project dependency.
@@ -34,9 +38,12 @@ From a clean checkout:
 
 ```sh
 pipx install uv   # once per machine
-make install      # uv sync --all-extras, and points git at .githooks/
-make test
+make test         # builds .venv from uv.lock, points git at .githooks/, runs the tests
 ```
+
+No separate install step is needed (owner, 2026-12-22): every target that uses `.venv` builds it
+first, with every dependency group. `make install` forces that sync by hand. The first sync needs
+network access.
 
 Nothing is installed into the system Python (it is externally managed, PEP 668). Never use
 `sudo pip` or `--break-system-packages`.
@@ -45,14 +52,39 @@ Nothing is installed into the system Python (it is externally managed, PEP 668).
 
 There is exactly one Makefile, at the repository root, and it is the only entry point: no
 included or generated make files, no wrapper scripts. Environment-using recipes run tools from
-`.venv/bin/` and stop with "No .venv - run 'make install' first" if it is missing. Agents invoke
-targets as `bobp make <target>`.
+`.venv/bin/` and depend on the stamp `.venv/.synced`. They first run
+`uv sync --locked --all-groups --all-extras` and set `core.hooksPath` if the stamp is older than
+`pyproject.toml`, `uv.lock` or `.python-version`, or if `.venv` is unusable: its Python does not
+run, it was built at another path (moved or copied checkout), or it does not import this
+checkout's `src/`. An unusable `.venv` is deleted and rebuilt. The stamp is written last, so a
+failed step is retried. The Makefile sets `UV_PROJECT_ENVIRONMENT=.venv`, overriding the caller's.
+A manifest that no longer matches the lockfile fails (run `uv lock`). When a sync is needed and
+`uv` is missing, one line names the install command. Agents invoke targets as
+`bobp make <target>`.
+
+**`make test` tests the committed lockfile; `make update` upgrades it** (owner, 2026-12-22).
+`test` installs exactly what `uv.lock` records and never rewrites it. `update` runs
+`uv lock --upgrade`, which moves `uv.lock` to the newest versions `pyproject.toml` allows (no upper
+caps), then runs `make test`. No other target upgrades. The Makefile never passes `UV_FROZEN` to
+`uv`, which would turn the upgrade into a silent no-op.
+
+- **After a passing `update`**, commit the changed `uv.lock` with your work.
+- **After a failing one** the upgraded lock stays in the tree and the output says how to go back:
+  `git checkout HEAD -- uv.lock` (last commit) or `cp build/uv.lock.before uv.lock` (the lock
+  replaced by the latest upgrade), then `make test`.
+- **Offline**, or with `UV_OFFLINE` set, `update` fails without testing or changing the lock.
+  `make test` needs no network once the packages are cached.
+- **Not enforced:** no hook or automatic CI run checks that a commit's lockfile was tested. `update`
+  covers only what `test` covers: run the other section 5 gates before relying on an upgrade.
 
 | Target | Runs | Notes |
 |---|---|---|
-| `install` | `uv sync --all-extras` + `install-hooks` | exact install from `uv.lock`; idempotent |
+| `install` | `uv sync --locked --all-groups --all-extras` + `install-hooks` | exact install from `uv.lock`; always syncs; idempotent |
 | `install-hooks` | `git config core.hooksPath .githooks` | enables the gitleaks pre-commit hook |
-| `test` | `unittest discover -s tests` | `ARGS=test_cli` runs one module |
+| `test` | `unittest discover -s tests` on the versions in `uv.lock` | what CI runs; `ARGS=test_cli` runs one module |
+| `update` | `uv lock --upgrade`, then `test` | needs network; rewrites `uv.lock`; `ARGS` passes through to `test` |
+| `test-q` | `unittest discover -s tests -q $(ARGS)` | focused iteration, e.g. `ARGS="-k test_name"` |
+| `bluesky-install`, `security-install` | the same forced sync as `install` | kept for existing habits; rarely needed |
 | `test-all` | the tests on Python 3.14 and 3.15 in throwaway uv environments | downloads interpreters on first use |
 | `smoke` | `build`, then the `smoke/` suite inside a throwaway environment holding only the built wheel | runs the installed command, the shipped examples and the README's own examples |
 | `lint` | `ruff check .` and `ruff format --check .` | changes nothing |
@@ -77,8 +109,8 @@ is a Mechanism-class change. `agents/` (BobProtocol tooling) and Markdown are ex
 
 ### Optional Bluesky terminal demo
 
-`bobp make bluesky-install` installs the `demo` dependency group (websockets) into the same
-project environment. It is not a package runtime dependency. `bobp make bluesky-capture
+The `demo` dependency group (websockets) is synced into the project environment by every target
+that builds it. It is not a package runtime dependency. `bobp make bluesky-capture
 ARGS="--seconds 60 --output data/bluesky.jsonl"` streams public JSON metadata to a file; `bobp make
 bluesky INPUT=... SKETCH=...` pipes a saved capture through `examples.bluesky.unwrap` into
 `sketch merge -`, and `bobp make bluesky-live SKETCH=... ARGS="--seconds N"` does the same live.
@@ -91,8 +123,7 @@ No frontend toolchain or web server is used. Captures and generated sketches liv
 
 ### Security tooling
 
-`bobp make security-install` installs the optional `security` (pip-audit) and `demo` groups.
-`bobp make security-scan` runs `security-scan-secrets` (git-aware, redacted gitleaks) and
+The `security` group (pip-audit) is part of the same sync. `bobp make security-scan` runs `security-scan-secrets` (git-aware, redacted gitleaks) and
 `security-scan-python` (all lockfile groups exported with frozen versions and audited without
 dependency resolution). Both must pass before release. `bobp make security-test-hook` verifies
 that the staged hook rejects a synthetic key using a temporary alternate index; the real index
@@ -102,11 +133,11 @@ output are under ignored `build/`. No advisories are ignored or accepted by defa
 - **Add a runtime dependency:** `uv add <package>`. Every runtime dependency becomes an install
   requirement for PyPI users — keep them minimal (today: PyYAML, jsonpath-rfc9535, jsonschema).
 - **Add a dev tool:** `uv add --dev <package>` (the `dev` dependency group).
-- **Upgrade / remove:** `uv lock --upgrade-package <package>` / `uv remove <package>`, then
+- **Upgrade:** `make update` upgrades everything. **Remove:** `uv remove <package>`, then
   `make install`.
 - **Commit afterwards:** `pyproject.toml` **and** `uv.lock`, together. Never hand-edit `uv.lock`.
-- **Who:** Neo adds and bumps dependencies. A new package manager, language or Python version is
-  a mechanism change — Tank's.
+- **Who:** anyone may run `make update`; Neo adds dependencies. A version cap, a new
+  package manager, language or Python version is a mechanism change — Tank's.
 
 ## 5. Quality gates
 
@@ -211,6 +242,11 @@ passed all CI gates and published the wheel and sdist, verified on PyPI. There i
 ## 9. Known deviations
 
 - **`uv` and `gitleaks` are machine prerequisites**, not installed by `make install`.
+- **Traditional Makefile, no `mise.toml` or `Taskfile.yml`.** The `build-env` skill defaults new
+  projects to those with a thin Makefile shim, and keeps an existing Makefile unless migration is
+  explicitly requested; none has been. `gitleaks` is therefore not pinned locally (CI pins it).
+- **`clean` also removes `data/`** (captures and downloads), beyond the standard "build outputs
+  and caches". It keeps `build/` apart from `build/profile/`, where `bobp make` writes its log.
 
 ## 10. Conformance check
 
@@ -229,6 +265,7 @@ Run by Tank at sprint close (`*devops sdlc-check`):
    report with a section for every phase and for close, nothing pushed without the owner.
 8. `make smoke` passes, and a second `make install` changes nothing.
 9. The workflows invoke only `make` targets that exist.
+10. In a fresh clone, `make test` alone passes.
 
 ## 11. Agreed changes not yet built
 
@@ -236,14 +273,15 @@ None. Distribution `sketch-tastic`, Python import `sketchtastic`, CLI command `s
 from `sketchtastic`/`skt` per owner request; sketch and skit vocabulary preserved).
 
 ---
-*Last verified: 2026-11-24 by Tank at Sprint 9 close (`*devops sdlc-check`, re-run after the
-owner-directed Phase 4). From-clean `bobp make distclean`, `install` (x2, tree unchanged), `lint`,
-`test`, `secrets`, `build`, `test-all` (364 tests on 3.14 and 3.15), `smoke` (4 installed-wheel
-tests, bundled Chart.js and 11 `assets/dashboard/*` files), `security-install`, `security-scan`
-(0 leaks, 0 vulns) and `uv lock --check` passed; `bobp make quality` reports 0 extended ruff,
-0 vulture and 0 radon C+ results. The virtualenv excludes system packages, `.githooks` is active,
-`.venv`, `dist` and `data` are ignored, and the 545 MB of `data/` captures were moved aside and
-restored. Phase 4 changed make targets (`bluesky` now pipes a saved capture through
-`examples.bluesky.unwrap` into `sketch merge -`; new `bluesky-live`; both use bash pipefail) and
-the CLI (`report` and `coverage` removed; `analyze --regression -p`). Package runtime
-dependencies and release workflows are unchanged. v0.3.0 is the published release.*
+*Last verified: 2026-12-22 by Tank on `fix/makefile-standards` (Makefile change, not a full
+sdlc-check). With `update` split from `test`: in a fresh clone with an empty uv cache and Python
+directory `make test` passed (348 tests), downloading 3.14; in scratch clones `test` left an older
+lock as it was, `update` upgraded it (also with `UV_FROZEN=1`), a blocked index and `UV_OFFLINE`
+failed leaving `uv.lock` unchanged, and failing updates printed a way back with and without git.
+In the checkout `test`, `lint`, `smoke`, `security-scan` and `security-test-hook` passed and
+`uv.lock` did not change. Verified earlier the same day, before the split: `test-all` (3.14 and
+3.15), `test-bluesky`, `check`, `format`, `quality`, `run`, `install`, `build`, `release-check`,
+`secrets`, `bluesky`, a 3-frame live `bluesky-capture` (`websockets` 17), and the moved, copied,
+dangling-Python and missing-`uv` cases. Not run: `gharchive`, `profile`, `bluesky-live`,
+`via_index`, the GitHub workflows. The committed lockfile of v0.3.0 fails `security-scan`
+(`filelock` 4.2.12); the upgraded one passes. v0.3.0 is the published release.*

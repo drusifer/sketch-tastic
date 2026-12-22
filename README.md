@@ -590,6 +590,10 @@ commands then support regression-data selection.
 | [docs/sprints/](docs/sprints/) | Per-sprint user stories and UAT plans (historical) |
 | [AGENTS.md](AGENTS.md), [task.md](task.md) | Agent team operating rules and the sprint task board |
 
+Contributing: install [uv](https://docs.astral.sh/uv/) and run `make test` in a clone; it sets up
+the rest and tests the versions in `uv.lock`. `make update` upgrades them to the latest and tests
+again.
+
 ## License
 
 MIT

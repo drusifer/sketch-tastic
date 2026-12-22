@@ -359,3 +359,18 @@ second, terminal-only kind table, with its own column, sort and token-cell rules
 `sketch show`, its `--sort` option and its table helpers are removed outright (pre-1.0, no
 alias). The CLI is `merge`, `check`, `analyze`, `export` and `derive`. Read a sketch or a history
 run file with `sketch analyze`, or as YAML.
+
+**Decision (owner, 2026-12-22):** `make test` works from a fresh checkout with no separate install
+step and no hunting for dependencies.
+**Consequences:** Every target that uses `.venv` builds it (all dependency groups, `--locked`)
+and enables the secret-scan hook; uv may download the pinned Python. Replaces the "No .venv - run
+'make install' first" stop. Details in `docs/SDLC.md` sections 2 and 3.
+
+**Decision (owner, 2026-12-22):** Upgrading is its own step. `make update` upgrades every
+dependency to its latest version and runs the tests; `make test` tests the committed `uv.lock` and
+never rewrites it. No upper version caps (`websockets<17` and `pip-audit<3` removed). This replaces
+a same-day, unreleased choice to upgrade inside `make test`.
+**Consequences:** `uv.lock` stays committed as the record of what passed; CI and publishing run
+`make test`. A failing `update` leaves the new lock in the tree with printed steps back. Only
+`update` looks for newer versions, so it needs network. No test commit hook (owner, 2026-12-22):
+running `make test` before committing is by convention.
