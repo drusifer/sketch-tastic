@@ -1,6 +1,12 @@
 # Agent State
 
 ## Context
+### 2026-12-22 fix/makefile-standards (user request + owner: `make test` from fresh checkout)
+- Standard = .agents/skills/{make,build-env,devops}; mise+Task only for new projects or an explicit migration request, so the traditional Makefile stays. bobp 0.7.1 (editable from ../bob_protocol) ships identical skills.
+- Makefile: `.venv/.synced` stamp auto-syncs (--locked, all groups/extras) + sets hooksPath; `UV_PYTHON_DOWNLOADS ?= automatic` (Fedora uv defaults to manual); added `test-q`; test-all now 3.14+3.15 (was only 3.15); fixed stale security-test-hook probe key. SDLC + DECISIONS updated.
+- Trin review fixes done: ENV_OK health check (moved/copied/dangling -> rm .venv + resync), stamp written last with $(CURDIR), UV_PROJECT_ENVIRONMENT pinned, SDLC + README line.
+- Final user decision: `make update` = `uv lock --upgrade` + `make test`; `make test` uses committed uv.lock, never rewrites; no `test-locked`; no caps; no test commit hook. Makefile unexports UV_FROZEN. uv.lock in tree is upgraded (filelock 4.7.0, websockets 17.4). Verified, uncommitted. Not migrated to mise/Task; `clean` still deletes data/ (user's call).
+
 ### 2026-11-24 Sprint 9 close
 - Sprint 9 sdlc-check re-run after owner Phase 4 PASSED (from-clean, test-all 364x2, smoke, quality 0/0/0, security-scan clean); SDLC section 4 + footer updated. Next: none until next sprint.
 - 2026-11-24: Sprint 9 owner explicitly approved structured sketch format `version: 1`, no backward compatibility, and recapture. Profile format remains `version: 0`; package remains `0.2.0`. Updated docs/SDLC.md section 7 and Last verified to record this override.
@@ -10,9 +16,9 @@
 - Evidence: ignored `build/sprint9-conformance/results.json` plus per-target logs. Root's pre-close quality run found 0 extended ruff/vulture/radon C+ findings; no production changes during this conformance run.
 
 ## Current Task
-**Status:** Sprint 9 SDLC conformance complete (100%); docs policy and verification record updated. No commits, push, release or package-version change by Tank.
+**Status:** Makefile standards fix done (100%) on branch `fix/makefile-standards`, uncommitted. Nothing merged or pushed.
 
 ## Next Steps
-1. Oracle groom docs and review SDLC rubric; root completes remaining sprint close gates and commits docs/state.
-2. Owner will recapture a version-1 baseline; preserve existing ignored data despite format rejection.
-3. Before any future clean/distclean, preserve existing data and local environment as needed. No backup remains from this completed run.
+1. Trin UAT then Morpheus review (SDLC section 6); commit when the user asks.
+2. Switch: triage filelock advisories (`bobp make security-scan`).
+3. Before any clean/distclean, preserve data/ if present.
