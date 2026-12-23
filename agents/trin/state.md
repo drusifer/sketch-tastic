@@ -16,6 +16,12 @@
 - Full `src/` quality: 0 extended ruff warnings, 0 vulture dead code, 0 radon C+ functions. Full test suite: 325/325 OK (incl. direct `node` JS stats unit tests and `SEC-S8-06` placeholder regression test). Wheel smoke: 4/4 OK.
 
 ## Current Task
+### 2026-12-22 *qa review fix/via-coverage-dev-dep - PASS (done)
+- On 3.15.3: lint OK, test 348 OK, smoke 4 OK, via-coverage 352 passed, 91% total, 14986 links / 333 tests, 307 flagged; uv.lock unchanged by the runs, only additions vs HEAD.
+- Low: agents/bob/state.md:11-15 stale (old workaround, local path, "coverage/ not gitignored"); ci.yml one-entry matrix; docs/SDLC.md:109 double parentheses.
+- bobp update output (.claude/skills, 34 relative symlinks to tracked .agents/skills, + .bobp-inventory) is safe to commit together.
+- Next: @Switch *sec review (ci.yml, new dev deps), @Morpheus *lead review; commit only on user request. Not run by me: fresh-venv, test-all, security-scan.
+
 ### 2026-12-22 *qa review fix/makefile-standards (Tank) - done; user decision open
 - "make test from fresh checkout" VERIFIED: fresh clone, empty uv cache/python dir, 348 OK; also without node/gitleaks (6 skipped).
 - Findings for Tank: moved/renamed checkout breaks make test until `make install` (Major); dangling .venv/bin/python not rebuilt (Makefile:31); stamp touched before `git config` so hook can be skipped forever (Makefile:34-35); UV_PROJECT_ENVIRONMENT breaks `touch` (Makefile:25).

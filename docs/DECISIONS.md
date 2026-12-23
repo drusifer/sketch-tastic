@@ -374,3 +374,13 @@ a same-day, unreleased choice to upgrade inside `make test`.
 `make test`. A failing `update` leaves the new lock in the tree with printed steps back. Only
 `update` looks for newer versions, so it needs network. No test commit hook (owner, 2026-12-22):
 running `make test` before committing is by convention.
+
+**Decision (owner, 2026-12-22):** `via` (`via-index[coverage]`, from PyPI) is a dev dependency,
+handled like every other: `make update` brings it to the latest release, and no other target
+upgrades it.
+**Consequences:** `make via-coverage` and `make via_index` run the copy in `.venv`.
+
+**Decision (owner, 2026-12-22):** Python 3.14 is dropped; the project requires 3.15 or later.
+`bobp>=0.8.1` (from PyPI) is a dev dependency, handled like every other.
+**Consequences:** A breaking change for users on 3.14: the next release bumps the minor version
+(`docs/SDLC.md` section 7). CI runs 3.15 only. No compatibility path.

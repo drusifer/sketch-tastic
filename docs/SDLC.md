@@ -12,7 +12,7 @@ cut down to one package; owner decisions made there still apply unless this file
 
 | | Python |
 |---|---|
-| Runtime version | 3.14 and later — `requires-python = ">=3.14"`; 3.14 and 3.15 are tested; development uses 3.14 (`.python-version`) |
+| Runtime version | 3.15 and later — `requires-python = ">=3.15"`; 3.15 is tested and used for development (`.python-version`) (owner, 2026-12-22) |
 | Manifest | `pyproject.toml` at the root: the package, dev tools in `[dependency-groups] dev`, tool config |
 | Lockfile | `uv.lock` (committed) |
 | Package manager | `uv`; build backend `hatchling` |
@@ -22,7 +22,7 @@ Other required tools:
 
 - `make` and `git`.
 - `uv` — install once per machine with `pipx install uv` (no sudo). It also downloads any Python
-  the machine lacks (3.14 from `.python-version`, and those of `make test-all`): the Makefile sets
+  the machine lacks (3.15, from `.python-version` and `make test-all`): the Makefile sets
   `UV_PYTHON_DOWNLOADS=automatic` unless it is already set, because some distro packages of uv
   default to `manual`.
 - `node` — optional. Without it `make test` passes but skips the dashboard JavaScript tests and
@@ -30,7 +30,12 @@ Other required tools:
 - `gitleaks` — on `PATH`; needed by `make secrets` and the pre-commit hook (not by `make test`).
 - `curl` and `gunzip` — only for `make gharchive` and `make profile`.
 - `bobp` — team tooling (`bobp make`, `bobp chat`, `bobp tldr`); wraps this Makefile but adds
-  no targets to it. `via` — behind `make via_index`. Neither is a project dependency.
+  no targets to it. It is also a dev dependency (`bobp>=0.8.1`), so `.venv/bin/bobp` (or
+  `uv run bobp`) is the locked copy; a plain `bobp` is whatever the machine has installed.
+
+`via` (code index and per-test coverage, PyPI `via-index[coverage]`) is a dev dependency, so
+`make via_index` and `make via-coverage` use the copy in `.venv`, not a machine-wide install. It has
+to: `via` runs pytest with its own interpreter, which must be able to import this package.
 
 ## 2. Setup
 
@@ -85,7 +90,7 @@ caps), then runs `make test`. No other target upgrades. The Makefile never passe
 | `update` | `uv lock --upgrade`, then `test` | needs network; rewrites `uv.lock`; `ARGS` passes through to `test` |
 | `test-q` | `unittest discover -s tests -q $(ARGS)` | focused iteration, e.g. `ARGS="-k test_name"` |
 | `bluesky-install`, `security-install` | the same forced sync as `install` | kept for existing habits; rarely needed |
-| `test-all` | the tests on Python 3.14 and 3.15 in throwaway uv environments | downloads interpreters on first use |
+| `test-all` | the tests on every supported Python (today only 3.15) in throwaway uv environments | downloads interpreters on first use |
 | `smoke` | `build`, then the `smoke/` suite inside a throwaway environment holding only the built wheel | runs the installed command, the shipped examples and the README's own examples |
 | `lint` | `ruff check .` and `ruff format --check .` | changes nothing |
 | `quality` | extended `ruff` rules, `vulture`, `radon cc -nc` over `src/` | report only, always exits 0; Trin reads it at UAT |
@@ -97,10 +102,11 @@ caps), then runs `make test`. No other target upgrades. The Makefile never passe
 | `run` | `.venv/bin/sketch $(ARGS)` | the CLI |
 | `gharchive` | downloads one GH Archive hour (`GH_HOUR`) into `data/` once, then merges it with `examples/gharchive.yaml` into `data/gharchive/` | example at scale; needs network and `curl` |
 | `profile` | same hour, merged into fresh sketches in `build/profile/`: wall time with all cores and with `-j 1`, a short hash of the `-j 1` sketch (deterministic), then a cProfile run (`PROFILE_ARGS`, default `-j 1`; `PROFILE_ARGS=` profiles a parallel run's parent) with the top 25 functions in `build/profile/profile.txt` | the only way to measure speed (owner, Sprint 3); the hash shows output is unchanged on the same day |
-| `clean` | removes `__pycache__`, `.ruff_cache`, `dist`, `data` | keeps `.venv` |
+| `clean` | removes `__pycache__`, `.ruff_cache`, `dist`, `data`, `coverage`, `.coverage*` | keeps `.venv` and `.via/` |
 | `distclean` | `clean` + removes `.venv/` | |
 | `help` | lists targets | default goal |
-| `via_index` | `via index .` | builds the code index for the `via` tool |
+| `via_index` | `.venv/bin/via index .` | builds the code index for the `via` tool |
+| `via-coverage` | `.venv/bin/via coverage run $(ARGS)`, with `.venv/bin` on `PATH` and `COVERAGE_CORE=ctrace` (coverage's default core drops most per-test data) (pytest over `tests/` and `smoke/`) | report in `coverage/` (gitignored); e.g. `ARGS="-- -k merge"` passes to pytest; **not a gate**: it exits 0 even when tests fail |
 
 Lint rules are pinned in `[tool.ruff.lint] select` (`E4`, `E7`, `E9`, `F`, `I`); widening them
 is a Mechanism-class change. `agents/` (BobProtocol tooling) and Markdown are excluded.
@@ -229,7 +235,7 @@ Both workflows call only `make` targets, so CI cannot drift from the local gates
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `.github/workflows/ci.yml` | by hand only (`workflow_dispatch`), as in fingerling | Matrix over Python 3.14 and 3.15: `make install`, `make lint`, `make test`. Separate job: `make secrets` over the full history. |
+| `.github/workflows/ci.yml` | by hand only (`workflow_dispatch`), as in fingerling | Python 3.15: `make install`, `make lint`, `make test`. Separate job: `make secrets` over the full history. |
 | `.github/workflows/publish.yml` | push of a tag `v*` | Reruns the CI gates; `make release-check`; `make build`; publishes `dist/` to PyPI by trusted publishing (no stored token). |
 
 Release `v0.2.0` was published with owner authorization on 2026-11-17 (America/New_York).
@@ -273,15 +279,10 @@ None. Distribution `sketch-tastic`, Python import `sketchtastic`, CLI command `s
 from `sketchtastic`/`skt` per owner request; sketch and skit vocabulary preserved).
 
 ---
-*Last verified: 2026-12-22 by Tank on `fix/makefile-standards` (Makefile change, not a full
-sdlc-check). With `update` split from `test`: in a fresh clone with an empty uv cache and Python
-directory `make test` passed (348 tests), downloading 3.14; in scratch clones `test` left an older
-lock as it was, `update` upgraded it (also with `UV_FROZEN=1`), a blocked index and `UV_OFFLINE`
-failed leaving `uv.lock` unchanged, and failing updates printed a way back with and without git.
-In the checkout `test`, `lint`, `smoke`, `security-scan` and `security-test-hook` passed and
-`uv.lock` did not change. Verified earlier the same day, before the split: `test-all` (3.14 and
-3.15), `test-bluesky`, `check`, `format`, `quality`, `run`, `install`, `build`, `release-check`,
-`secrets`, `bluesky`, a 3-frame live `bluesky-capture` (`websockets` 17), and the moved, copied,
-dangling-Python and missing-`uv` cases. Not run: `gharchive`, `profile`, `bluesky-live`,
-`via_index`, the GitHub workflows. The committed lockfile of v0.3.0 fails `security-scan`
-(`filelock` 4.2.12); the upgraded one passes. v0.3.0 is the published release.*
+*Last verified: 2026-12-22 by Tank on `fix/via-coverage-dev-dep` (Python 3.15 only, `via` and
+`bobp` added; not a full sdlc-check), on Python 3.15.3: `update`, `test` (348), `lint`,
+`security-scan`, `security-test-hook`, `via-coverage` (352 passed), `via_index`, `test-all`,
+`smoke`, `check`, `quality`, `build` and `release-check` passed; in a copy of the tracked files
+`test` passed from no `.venv`. Not run: `distclean`, `gharchive`, `profile`, `bluesky*`, the
+GitHub workflows. The committed lockfile of v0.3.0 fails `security-scan` (`filelock` 4.2.12); the
+upgraded one passes. v0.3.0 is the published release.*

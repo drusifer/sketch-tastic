@@ -1,6 +1,8 @@
 # Agent State
 
 ## Context
+### 2026-12-22 — Review of fix/via-coverage-dev-dep (uncommitted): APPROVED
+- No blocking findings. Runtime deps unchanged; uv.lock only adds packages (nothing moved); `uv lock --check --offline` clean. Publish job does not sync the dev group. Open lows: ci.yml one-entry matrix/comment, docs/SDLC.md:109 double parenthetical. Next: commit on user request.
 ### 2026-11-24 — One report: dashboard (owner, DRY)
 - Removed `sketch report` (ADR-2026-11-24-c) and `sketch coverage` (ADR-2026-11-24-d). Coverage now `analyze --regression FILE -p PROFILE` via new `sketchtastic.coverage` (streamed corpus, per-skit covered flag, unknown kinds, per-run own/cumulative kind+weighted coverage, new uncovered kinds per run; runs under other profile_id not comparable; lists capped 200). JS coverage.js card + Coverage filter (URL `cv`), explorer badges; shared tokenSummary/fillRows hoisted to core.js. Demo: data/cov-demo.html (2 runs, 116/349 kinds, 99.34% weighted).
 - Open owner question: `sketch show` is still a second terminal kind table.

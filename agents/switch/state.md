@@ -1,6 +1,9 @@
 # Agent State
 
 ## Context
+### 2026-12-22 review of fix/via-coverage-dev-dep (uncommitted)
+- No blocking findings. security-scan clean (105 commits, 0 leaks; 0 pip-audit vulns). SAST: GAP (no security-scan-sast target; diff has no Python source). Report returned to conductor, not saved (caller asked).
+- Open, non-blocking: Medium (pre-existing) publish.yml mutable action refs in id-token job (Tank); Low: no cooldown on `make update`, CI/publish gates skip pip-audit, gitleaks download unverified, security-scan-secrets skips uncommitted changes. No accepted risks.
 ### 2026-11-24 Sprint 9 close
 - Sprint 9 Phase 4 security gate: no blocking findings; Makefile bluesky quoting fixed (target SHELL/.SHELLFLAGS pipefail). Next: none until next sprint.
 ### Sprint 9 Phase 1 inspection slice

@@ -42,6 +42,8 @@ htmlcov/
 .nox/
 .coverage
 .coverage.*
+# Report written by `make via-coverage`
+coverage/
 .cache
 nosetests.xml
 coverage.xml

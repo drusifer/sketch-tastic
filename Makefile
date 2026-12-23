@@ -6,7 +6,7 @@
 # Agents run targets as `bobp make <target>` (captures output, posts status). Team tooling such
 # as chat and TL;DR summaries is provided by bobp itself (`bobp chat`, `bobp tldr`), not here.
 PYTHON := .venv/bin/python
-PYTHONS := 3.14 3.15
+PYTHONS := 3.15
 # The command the package installs (docs/SDLC.md section 7).
 CLI := .venv/bin/sketch
 # Stamp of the last successful sync; inside .venv so that removing the environment removes it too.
@@ -48,7 +48,7 @@ $(ENV): pyproject.toml uv.lock .python-version $(if $(ENV_OK),,FORCE)
 .PHONY: FORCE
 FORCE:
 
-.PHONY: help install install-hooks check test update test-q test-all smoke lint quality format secrets build release-check run gharchive profile clean distclean via_index
+.PHONY: help install install-hooks check test update test-q test-all smoke lint quality format secrets build release-check run gharchive profile clean distclean via_index via-coverage
 
 help: ## Show available make targets
 	@echo ""
@@ -116,7 +116,7 @@ test-q: $(ENV) ## Run a focused test selection quietly (ARGS="-k test_name")
 	$(note_node)
 	@$(PYTHON) -m unittest discover -s tests -q $(ARGS)
 
-test-all: ## Run the test suite on every supported Python (3.14, 3.15) in throwaway environments
+test-all: ## Run the test suite on every supported Python (3.15) in throwaway environments
 	$(need_uv)
 	@for v in $(PYTHONS); do \
 		echo "== Python $$v =="; \
@@ -196,13 +196,20 @@ profile: $(ENV) $(GH_DATA) ## Time the GH Archive merge (all cores, then -j 1 wi
 
 clean: ## Remove caches, build output and downloaded test data in data/ (keeps .venv)
 	@find . -name __pycache__ -type d -not -path './.venv/*' -prune -exec rm -rf {} +
-	@rm -rf .ruff_cache dist data $(PROFILE_DIR)
+	@rm -rf .ruff_cache dist data coverage .coverage .coverage.* $(PROFILE_DIR)
 
 distclean: clean ## Also remove the virtualenv
 	@rm -rf .venv
 
-via_index: ## Build the via index required by the via MCP server
-	@via index "$(CURDIR)"
+via_index: $(ENV) ## Build the via index required by the via MCP server
+	@.venv/bin/via index "$(CURDIR)"
+
+# via runs pytest with its own interpreter, so it must be the .venv copy to import this package.
+# pytest also collects smoke/, which runs `sketch` by name, hence .venv/bin on PATH.
+# coverage's default core cannot record which test ran each line, so per-test data needs ctrace.
+via-coverage: $(ENV) ## Per-test coverage report in coverage/ (ARGS go to `via coverage run`)
+	$(note_node)
+	@COVERAGE_CORE=ctrace PATH="$(CURDIR)/.venv/bin:$$PATH" .venv/bin/via coverage run $(ARGS)
 
 # ── Bluesky terminal demo ────────────────────────────────────────────────────
 

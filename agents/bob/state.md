@@ -2,41 +2,22 @@
 
 ## Context
 ### Recent Decisions
-- 2026-11-23: User selected Option 1 — run a full tech-debt audit first (Morpheus + Cypher, with Oracle/Trin input) before scoping Sprint 8 (Tier 2 Tech Debt Sprint).
+- 2026-12-22: User: `via-index` and `bobp` 0.8.1 are dev dependencies, Python 3.14 is dropped, no caps, `make update` is the only upgrader.
+- 2026-11-23: User selected a full tech-debt audit first before scoping Sprint 8 (Tier 2).
 
 ### Key Findings
-- Session initialized cleanly on `main` (`3f07a22`), all 10 personas greeted, links and `docs/SDLC.md` verified.
-
-### Important Notes
-- Handoff completed to Morpheus (`*lead`) to conduct the tech-debt audit.
+- Run coverage with `bobp make via-coverage`; report at `coverage/via-test-quality-report.html`.
+- The global `via coverage run` cannot import this project (it uses via's own venv).
 
 ## Current Task
-**Status:** Handed off to Morpheus (`*lead`) for Sprint 8 tech-debt audit.
-**Assigned to:** Morpheus (`*lead`)
-**Started:** 2026-11-23
-
-### Task Description
-Hand off full tech-debt audit to Morpheus and Cypher to inspect code quality, architecture, tests, docs, and backlog and propose a scoped Tier 2 Sprint 8 plan.
-
-### Progress
-- [x] Logged user request and initialized Bob Protocol session
-- [x] Handed off Sprint 8 tech-debt audit to Morpheus
-
-### Blockers
-None
-
-### Oracle Consultations
-None needed
+**Status:** `fix/via-coverage-dev-dep` reviewed (Trin PASS, Switch no blockers, Morpheus APPROVE); user asked to commit and push it. Not merged.
 
 ## Next Steps
 ### Immediate Next Action
-Morpheus runs `bobp make quality` and audits `src/`, `tests/`, `docs/`, `Makefile`, and `task.md` backlog with Cypher/Oracle/Trin input, then proposes a prioritized Sprint 8 (Tier 2) tech-debt plan to the owner.
-
-### Waiting On
-Morpheus audit & owner scope confirmation for Sprint 8.
+Wait for the user: merge to `main`, or Tank follow-up on Switch's CI findings (pin publish actions, dependency audit in CI, gitleaks checksum).
 
 ### Planned Work
-- [ ] Stand by for any prompt/protocol maintenance needs.
+- [ ] Sprint 8 tech-debt audit handoff to Morpheus (2026-11-23): check whether still open.
 
 ---
-*Last updated: 2026-11-23T22:25:00-05:00*
+*Last updated: 2026-12-22*

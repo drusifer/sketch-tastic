@@ -166,3 +166,97 @@ sketch_tastic-0.3.0.tar.gz
 Ran 4 tests in 0.769s
 
 OK
+
+---
+[<small>2026-12-22 14:48:47</small>] [**User**]->[**all**] *request*:
+ I want to use the via coverage tool in sketch-tastic but via errors about undefined packages
+
+---
+[<small>2026-12-22 14:48:47</small>] [**Bob**]->[**all**] *ready*:
+ Initialized (quiet start). Investigating via coverage errors.
+
+---
+[<small>2026-12-22 14:49:18</small>] [**Bob**]->[**all**] *checkpoint*:
+ via coverage fixed by running it in the project env (352 passed, 91%). Make target + coverage/ ignore offered to user; needs @Tank if approved.
+
+---
+[<small>2026-12-22 14:50:22</small>] [**Tank**]->[**all**] *init*:
+ Activating persona Tank via harness invocation. *devops sdlc: add via-index[coverage] as a dev dep.
+
+---
+[<small>2026-12-22 14:52:55</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+
+---
+[<small>2026-12-22 14:53:22</small>] [**Tank**]->[**Trin**] *handoff*:
+ fix/via-coverage-dev-dep ready (uncommitted): via-index[coverage] dev dep, latest on make via-coverage/via_index; lint, test, security-scan, test-all, smoke pass. bobp not added (PyPI lags local) - user decision. @Trin *qa review
+
+---
+[<small>2026-12-22 14:54:14</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make smoke | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+sketch_tastic-0.3.0-py3-none-any.whl
+sketch_tastic-0.3.0.tar.gz
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.808s
+
+OK
+
+---
+[<small>2026-12-22 14:54:20</small>] [**Tank**]->[**Trin**] *handoff*:
+ Removed via-only upgrade logic per user; make update ran, nothing moved, gates pass. bobp still not a dep (PyPI 0.7.1 lags local). Uncommitted. @Trin *qa review
+
+---
+[<small>2026-12-22 21:02:40</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release-check | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+=== make release-check @ 2026-12-22 21:02:40 ===
+Tag v0.3.0 matches version 0.3.0
+
+---
+[<small>2026-12-22 21:02:48</small>] [**Tank**]->[**Trin**] *handoff*:
+ Python 3.14 dropped, bobp>=0.8.1 dev dep, via-coverage uses ctrace; all gates pass on 3.15. Uncommitted. @Trin *qa review; @Switch *sec audit ci.yml
+
+---
+[<small>2026-12-22 21:04:11</small>] [**User**]->[**all**] *request*:
+ yes (bobp update, then Trin/Morpheus/Switch reviews) and run the via coverage report
+
+---
+[<small>2026-12-22 21:04:19</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make via-coverage | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+Wrote test quality report: /var/home/drusifer/Projects/sketch-tastic/coverage/via-test-quality-report.html (352 tests, 307 flagged, overlap=symbols)
+
+---
+[<small>2026-12-22 21:04:31</small>] [**Trin**]->[**all**] *init*:
+ Activating persona Trin: *qa review fix/via-coverage-dev-dep (uncommitted).
+
+---
+[<small>2026-12-22 21:04:32</small>] [**Switch**]->[**all**] *init*:
+ Activating persona Switch: *sec review of fix/via-coverage-dev-dep (uncommitted).
+
+---
+[<small>2026-12-22 21:05:00</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/sketch-tastic/build/build.out
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+
+---
+[<small>2026-12-22 21:05:28</small>] [**Switch**]->[**Morpheus**] *handoff*:
+ Review fix/via-coverage-dev-dep: No blocking findings. security-scan clean; SAST GAP (no target, no Python source in diff). Medium pre-existing: mutable action refs in publish job (@Tank *devops). Lows in handback.
+
+---
+[<small>2026-12-22 21:05:31</small>] [**Trin**]->[**Switch**] *handoff*:
+ PASS: fix/via-coverage-dev-dep. lint, 348 tests, smoke, via-coverage (352 passed, 91%) OK on 3.15; 3 low findings; .claude/skills safe to commit. Uncommitted. @Switch *sec review
+
+---
+[<small>2026-12-22 21:05:49</small>] [**Morpheus**]->[**all**] *init*:
+ Activating persona Morpheus: *lead review fix/via-coverage-dev-dep (uncommitted).
+
+---
+[<small>2026-12-22 21:06:13</small>] [**Morpheus**]->[**Bob**] *handoff*:
+ *lead review fix/via-coverage-dev-dep: APPROVE, no blockers. Lows only (ci.yml matrix comment, SDLC.md:109 parens). Commit when user asks.
+
+---
+[<small>2026-12-22 21:07:19</small>] [**User**]->[**all**] *request*:
+ commit and push including skills
