@@ -72,4 +72,6 @@ sequenceDiagram
     Note right of Morpheus: "*lead review fix/via-<br/>coverage-dev-dep:<br/>APPROVE, no blockers.<br/>Lows only (ci.yml matrix<br/>comment, SDLC.md:109<br/>parens). Commit when<br/>user asks."
     User->>All: "request"
     Note right of User: "commit and push<br/>including skills"
+    User->>All: "request"
+    Note right of User: "merge it"
 ```
