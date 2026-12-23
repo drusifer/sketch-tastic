@@ -16,9 +16,12 @@
 - Evidence: ignored `build/sprint9-conformance/results.json` plus per-target logs. Root's pre-close quality run found 0 extended ruff/vulture/radon C+ findings; no production changes during this conformance run.
 
 ## Current Task
-**Status:** Makefile standards fix done (100%) on branch `fix/makefile-standards`, uncommitted. Nothing merged or pushed.
+**Status:** `fix/via-coverage-dev-dep` done (100%), uncommitted, nothing pushed. `via-index[coverage]>=0.3.0` in dev group; new `make via-coverage`; `via_index` uses .venv. Owner: no per-target upgrades, `make update` handles via like any dep (ran it, nothing moved). SDLC + DECISIONS updated. makefile-standards work is merged.
+- Later same day (owner): Python 3.14 dropped (>=3.15), `bobp>=0.8.1` dev dep added. Machine bobp already 0.8.1. All gates pass on 3.15.3.
+- via-coverage needs COVERAGE_CORE=ctrace: default sysmon core recorded 642 links/127 tests vs ~14950/333.
+- Upstream via 0.3.0: `--version` prints 0.2.0; `coverage run` exits 0 on test failures.
 
 ## Next Steps
 1. Trin UAT then Morpheus review (SDLC section 6); commit when the user asks.
-2. Switch: triage filelock advisories (`bobp make security-scan`).
+2. @Switch *sec audit of ci.yml change (publish gates call it); next release bumps minor (3.14 dropped).
 3. Before any clean/distclean, preserve data/ if present.

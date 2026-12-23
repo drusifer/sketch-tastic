@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "drusifer" }]
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 keywords = ["jsonl", "sketch", "fingerprint", "logs", "events", "jsonpath", "regression"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -18,7 +18,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Topic :: System :: Logging",
     "Topic :: Utilities",
@@ -48,14 +47,16 @@ demo = ["websockets>=15"]
 security = ["pip-audit>=2.9"]
 # Development tools; installed by `make install` (uv sync), never shipped.
 dev = [
+    "bobp>=0.8.1",
     "radon>=6.0.1",
     "ruff>=0.6",
+    "via-index[coverage]>=0.3.0",
     "vulture>=2.16",
 ]
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+target-version = "py315"
 # agents/ is BobProtocol tooling, maintained in its own repository. Markdown is excluded so
 # hand-aligned code sketches in the docs are left alone.
 extend-exclude = ["agents", "*.md"]

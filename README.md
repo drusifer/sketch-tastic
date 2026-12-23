@@ -25,7 +25,7 @@ A million near-identical log lines become a handful of entries you can actually 
 pip install sketch-tastic
 ```
 
-Python 3.14 or newer. Installs the `sketch` command (also runnable as `python -m sketchtastic`).
+Python 3.15 or newer. Installs the `sketch` command (also runnable as `python -m sketchtastic`).
 
 Moved from [drusifer/fingerling](https://github.com/drusifer/fingerling), where it was
 `fingerprint-sampler`. While the version is 0.x, releases may break profiles and sketch files
